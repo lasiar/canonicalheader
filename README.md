@@ -75,3 +75,28 @@ func main() {
 }
 
 ```
+
+### Map access
+
+Indexing `http.Header` directly, deleting from it and writing a composite
+literal skip canonicalization, so a non-canonical key silently misses.
+These keys must match `http.CanonicalHeaderKey` exactly; exclusions do not
+apply. Deliberate non-canonical writes need a `//nolint:canonicalheader`
+directive.
+
+```go
+h["Test-HEader"] = append(h["Test-HEader"], "value") // flagged twice
+delete(h, "Test-HEader")                              // flagged
+_ = http.Header{"Test-HEader": nil}                   // flagged
+_ = h["ETag"]                                         // flagged, net/http stores "Etag"
+```
+
+### Constant expressions
+
+Keys built from qualified constants or constant expressions are reported
+without a suggested fix, since there is no single literal to rewrite.
+
+```go
+v.Get(otherpkg.TestHEader) // flagged
+v.Get("X-" + "test-header") // flagged
+```
